@@ -1,0 +1,20 @@
+# Colab Hybrid Video Backend Example
+!pip install gradio==3.50.1
+!pip install animate-diff stable-diffusion
+
+import gradio as gr
+
+def generate_video(text='', image=None):
+    # Example placeholder function
+    # Replace with AnimateDiff / Stable Diffusion video generation code
+    video_url = "https://sample-videos.com/video123/mp4/720/big_buck_bunny_720p_1mb.mp4"
+    return {'video_url': video_url}
+
+iface = gr.Interface(
+    fn=generate_video,
+    inputs=[gr.Textbox(label="Text"), gr.Image(label="Image")],
+    outputs=[gr.JSON(label="Video URL")],
+    live=False
+)
+
+iface.launch(share=True)

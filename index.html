@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hybrid Free AI Video Generator</title>
+<style>
+body {font-family: Arial; background:#f0f2f5; margin:0; padding:0;}
+header {background:#4b6cb7;color:white;text-align:center;padding:1rem;}
+main {max-width:900px;margin:2rem auto;background:white;padding:2rem;border-radius:10px;box-shadow:0 4px 10px rgba(0,0,0,0.1);}
+h2{text-align:center;}
+.section{margin:1.5rem 0;}
+input[type="text"], input[type="file"]{width:100%;padding:0.7rem;margin:0.5rem 0 1rem 0;border-radius:5px;border:1px solid #ccc;}
+button{background:#4b6cb7;color:white;padding:0.7rem 1.5rem;border:none;border-radius:5px;cursor:pointer;}
+button:hover{background:#3951a3;}
+video{display:block;margin:1rem auto;max-width:100%;border-radius:10px;}
+</style>
+</head>
+<body>
+<header>
+<h1>Hybrid Free AI Video Generator</h1>
+<p>Text → Video | Image → Video | Cartoon/3D Animation</p>
+</header>
+<main>
+<section class="section">
+<h2>Short Video (Free API)</h2>
+<input type="text" id="shortText" placeholder="Enter text...">
+<input type="file" id="shortImage" accept="image/*">
+<button onclick="generateShortVideo()">Generate Short Video</button>
+<video id="shortVideo" controls></video>
+</section>
+
+<section class="section">
+<h2>Long Video (Colab Backend)</h2>
+<input type="text" id="longText" placeholder="Enter text or cartoon description...">
+<input type="file" id="longImage" accept="image/*">
+<button onclick="generateLongVideo()">Generate Long Video</button>
+<video id="longVideo" controls></video>
+</section>
+</main>
+
+<script>
+const HF_API = "https://api-inference.huggingface.co/models/";
+async function generateShortVideo(){
+    const text = document.getElementById("shortText").value;
+    const fileInput = document.getElementById("shortImage");
+    if(fileInput.files.length){
+        const file = fileInput.files[0];
+        const reader = new FileReader();
+        reader.onload = async function(){
+            const videoURL = await callHF("damo-videos/image-to-video", {inputs: reader.result});
+            if(videoURL) document.getElementById("shortVideo").src = videoURL;
+        }
+        reader.readAsDataURL(file);
+    } else if(text){
+        const videoURL = await callHF("damo-videos/text-to-video", {inputs: text});
+        if(videoURL) document.getElementById("shortVideo").src = videoURL;
+    } else {alert("Enter text or upload image")}
+}
+async function callHF(model, payload){
+    try{
+        const res = await fetch(HF_API + model, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)});
+        const blob = await res.blob();
+        return URL.createObjectURL(blob);
+    } catch(err){alert(err); return null;}
+}
+
+const COLAB_API = "YOUR_COLAB_GRADIO_LINK";
+async function generateLongVideo(){
+    const text = document.getElementById("longText").value;
+    const fileInput = document.getElementById("longImage");
+    let payload={};
+    if(fileInput.files.length){
+        const file = fileInput.files[0];
+        const reader = new FileReader();
+        reader.onload = async function(){
+            payload = {image: reader.result, text: text || ""};
+            const videoURL = await callColab(payload);
+            if(videoURL) document.getElementById("longVideo").src = videoURL;
+        }
+        reader.readAsDataURL(file);
+    } else if(text){
+        payload = {text: text};
+        const videoURL = await callColab(payload);
+        if(videoURL) document.getElementById("longVideo").src = videoURL;
+    } else {alert("Enter text or upload image")}
+}
+async function callColab(payload){
+    try{
+        const res = await fetch(COLAB_API, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)});
+        const data = await res.json();
+        return data.video_url;
+    } catch(err){alert(err); return null;}
+}
+</script>
+</body>
+</html>
